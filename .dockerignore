@@ -1,8 +1,16 @@
+# Keep secrets, local data and build/dependency folders out of the Docker build context.
+.git
+.github
+.claude
+**/.env
+**/.env.*
+!**/.env.example
 **/node_modules
 **/.venv
 **/__pycache__
 **/.pytest_cache
-backend/.env
 backend/data
+backend/tests
 frontend/dist
-.claude
+**/*.log
+.DS_Store

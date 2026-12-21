@@ -1,9 +1,49 @@
+# ── Secrets and local configuration ─────────────────────────
+# Real values live only in backend/.env on each machine (see backend/.env.example).
 .env
-*.db
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# ── Local data ──────────────────────────────────────────────
+# The SQLite demo database is created and seeded on startup.
 backend/data/
+*.db
+*.sqlite
+*.sqlite3
+
+# ── Python ──────────────────────────────────────────────────
 .venv/
+venv/
 __pycache__/
+*.py[cod]
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ── JavaScript ──────────────────────────────────────────────
 node_modules/
 frontend/dist/
+coverage/
+*.tsbuildinfo
+npm-debug.log*
+
+# ── Test, audit and temporary output ────────────────────────
+playwright-report/
+test-results/
+*.log
+tmp/
+
+# ── Editors, OS and local agent tooling ─────────────────────
 .DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+# Local AI-assistant session config (machine-specific paths); no shared agent instructions live here.
+.claude/
