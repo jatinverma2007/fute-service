@@ -141,8 +141,10 @@ def dashboard(user: User = Depends(get_current_user), db: Session = Depends(get_
         "unread": count(select(func.count(Notification.id)).where(
             Notification.user_id == user.id, Notification.is_read.is_(False))),
     }
-    decisions = db.scalars(select(ApprovalDecision).where(ApprovalDecision.org_id == org)
-                           .order_by(ApprovalDecision.id.desc()).limit(6)).all()
+    dq = select(ApprovalDecision).where(ApprovalDecision.org_id == org)
+    if user.role == "marketing":  # marketing only ever sees approved outcomes, never rejections or their reasons
+        dq = dq.where(ApprovalDecision.decision == "approved")
+    decisions = db.scalars(dq.order_by(ApprovalDecision.id.desc()).limit(6)).all()
     uploads = db.scalars(select(DocumentVersion).where(DocumentVersion.org_id == org)
                          .order_by(DocumentVersion.id.desc()).limit(6)).all()
     activity = [{"kind": "decision", "at": d.created_at, "text": f"{d.reviewer.full_name} {d.decision} "

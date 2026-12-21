@@ -75,3 +75,16 @@ def test_invalid_uploads_are_rejected_cleanly(client):
         r = client.post(f"/api/projects/{pid}/versions", headers=d, files={"file": (name, data, "application/octet-stream")})
         assert r.status_code == code, (name, r.text)
         assert "detail" in r.json()
+
+
+def test_marketing_dashboard_never_shows_rejections(client):
+    _, _, r = upload_both_and_compare(client)
+    approved, rejected = r.json()["changes"][0], r.json()["changes"][1]
+    rev = login(client, "reviewer@alpha.test")
+    client.post(f"/api/changes/{approved['id']}/decision", headers=rev, json={"decision": "approved", "comment": "ok"})
+    client.post(f"/api/changes/{rejected['id']}/decision", headers=rev, json={"decision": "rejected", "comment": "secret reason"})
+    mkt = login(client, "marketing@alpha.test")
+    texts = " ".join(a["text"] + " " + (a["comment"] or "") for a in client.get("/api/dashboard", headers=mkt).json()["activity"])
+    assert "rejected" not in texts and "secret reason" not in texts and "approved" in texts
+    rev_texts = " ".join(a["text"] for a in client.get("/api/dashboard", headers=rev).json()["activity"])
+    assert "rejected" in rev_texts  # reviewers still see the full history
