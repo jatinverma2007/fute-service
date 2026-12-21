@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import gsap from 'gsap'
+import { motionReduced } from '../prefs'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import {
-  Button, chgId, DeptChips, EmptyState, ErrorBanner, fmtDate, Loading, OldNew, PageHeader, Panel, StatusBadge, Table,
+  Button, ChangeCard, chgId, DeptChips, EmptyState, ErrorBanner, fmtDate, Loading, OldNew, PageHeader, Panel, StatusBadge, Table,
   toast, UncertainBadge, useApi,
 } from '../ui'
 
@@ -11,6 +13,13 @@ export default function Comparison() {
   const nav = useNavigate()
   const { data: c, loading, error, reload } = useApi(() => api.comparison(id), [id])
   const [retrying, setRetrying] = useState(false)
+  const results = useRef(null)
+  const done = c?.status === 'completed'
+  useLayoutEffect(() => {
+    if (!done || !results.current || motionReduced()) return
+    const ctx = gsap.context(() => gsap.from('tbody tr, li[data-row-id]', { opacity: 0, y: 10, duration: 0.45, ease: 'power2.out', stagger: 0.07 }), results)
+    return () => ctx.revert()
+  }, [done, c?.attempt_count])
 
   const retry = async () => {
     setRetrying(true)
@@ -26,8 +35,8 @@ export default function Comparison() {
 
   return (
     <>
-      <div className="text-[13px] text-ink-muted mb-3"><Link to={`/projects/${c.project_id}?tab=comparisons`} className="hover:text-forest">Project</Link> <span className="text-gold mx-1">/</span> Comparison</div>
-      <PageHeader eyebrow="AI comparison" title={<span>Version {c.base_version} <span className="text-gold">→</span> Version {c.target_version}</span>}
+      <div className="text-[13px] text-ink-muted mb-3"><Link to={`/projects/${c.project_id}?tab=comparisons`} className="hover:text-forest">Project</Link> <span className="text-gold mx-1" aria-hidden="true">/</span> Comparison</div>
+      <PageHeader docTitle={`Comparison v${c.base_version} to v${c.target_version}`} eyebrow="AI comparison" title={<span>Version {c.base_version} <span className="text-gold" aria-hidden="true">→</span> Version {c.target_version}</span>}
         meta={<span className="flex flex-wrap gap-x-4 gap-y-1 items-center"><StatusBadge status={c.status} /><span>Model <span className="font-mono text-[13px]">{c.model || '—'}</span></span><span className="tnum">{c.input_tokens + c.output_tokens} tokens</span><span className="tnum">{(c.latency_ms / 1000).toFixed(1)} s</span><span>Attempt {c.attempt_count}</span></span>} />
 
       {c.status === 'failed' && (
@@ -47,8 +56,9 @@ export default function Comparison() {
             AI-detected changes are proposals. Each one requires an authorised reviewer's approval before it becomes current.
             Evidence quotes are checked against the documents on the server; anything that cannot be verified is marked <b>◆ Unverified</b>.
           </div>
-          <Panel bodyClass="p-0">
+          <Panel bodyClass="p-0"><div ref={results}>
             <Table rows={c.changes} onRowClick={(x) => nav(`/changes/${x.id}`)}
+              renderCard={(x) => <ChangeCard change={x} to={`/changes/${x.id}`} meta={`${x.confidence} confidence`} />}
               empty={<EmptyState title="No differences detected.">The two versions carry the same information.</EmptyState>}
               columns={[
                 { key: 'id', label: 'Ref', render: (x) => <span className="font-mono text-[12px] text-ink-muted whitespace-nowrap">{chgId(x.id)}</span> },
@@ -58,7 +68,7 @@ export default function Comparison() {
                 { key: 'c', label: 'Confidence', render: (x) => <span className="capitalize text-ink-muted">{x.confidence}</span> },
                 { key: 's', label: 'Status', render: (x) => <div className="flex flex-col gap-1 items-start"><StatusBadge status={x.status} /><UncertainBadge change={x} /></div> },
               ]} />
-          </Panel>
+          </div></Panel>
           <p className="mt-3 text-[12px] text-ink-faint">Completed {fmtDate(c.completed_at)}</p>
         </>
       )}

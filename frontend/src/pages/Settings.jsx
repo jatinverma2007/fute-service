@@ -32,7 +32,7 @@ export default function Settings() {
           <Panel title="Identity & branding">
             <div className="flex items-center gap-4 mb-6 p-4 bg-forest rounded-[2px]">
               <Crest org={{ name: form.name, branding: { monogram: form.monogram, accent_hex: form.accent_hex } }} size={48} light />
-              <div><div className="font-serif text-[22px] text-ivory">{form.name}</div><div className="text-[12px] text-gold italic">{form.tagline}</div></div>
+              <div><div className="font-serif text-[22px] text-ivory">{form.name}</div><div className="text-[12px] text-gold-light italic">{form.tagline}</div></div>
             </div>
             <div className="space-y-4">
               <Field label="Organisation name"><input className={inputCls} value={form.name} onChange={set('name')} maxLength={120} /></Field>

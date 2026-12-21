@@ -1,10 +1,12 @@
 import { useState } from 'react'
+import gsap from 'gsap'
+import { motionReduced } from '../prefs'
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import DecisionModal from '../DecisionModal'
 import {
-  Button, chgId, DeptChips, EmptyState, ErrorBanner, fmtDate, Loading, OldNew, PageHeader, Panel, StatusBadge, Table,
+  Button, ChangeCard, chgId, DeptChips, EmptyState, ErrorBanner, fmtDate, Loading, OldNew, PageHeader, Panel, StatusBadge, Table,
   UncertainBadge, useApi,
 } from '../ui'
 
@@ -39,10 +41,17 @@ export default function ReviewQueue() {
       <ErrorBanner error={error} onRetry={reload} />
       {loading ? <Loading /> : (
         <Panel bodyClass="p-0">
-          <Table rows={data || []} onRowClick={(c) => nav(`/changes/${c.id}`)}
+          <Table rows={data || []} onRowClick={(c) => nav(`/changes/${c.id}`)} cardsBelow="xl"
+            renderCard={(c) => (
+              <ChangeCard change={c} to={`/changes/${c.id}`} meta={`${c.project_name} · ${fmtDate(c.created_at)}`}
+                actions={can('decide') && c.status === 'pending' && <>
+                  <Button variant="danger" className="flex-1 sm:flex-none sm:w-32" onClick={() => setDeciding([c, 'rejected'])}>Reject</Button>
+                  <Button className="flex-1 sm:flex-none sm:w-32" onClick={() => setDeciding([c, 'approved'])}>Approve</Button>
+                </>} />
+            )}
             empty={<EmptyState title={status === 'pending' ? 'Nothing awaits review.' : 'No changes match this filter.'} />}
             columns={[
-              { key: 'f', label: 'Change', render: (c) => (
+              { key: 'f', label: 'Change', className: 'min-w-[220px]', render: (c) => (
                 <div>
                   <div className="font-semibold">{c.field_name}</div>
                   <div className="text-[12px] text-ink-muted"><span className="font-mono">{chgId(c.id)}</span> · {c.project_name} · {fmtDate(c.created_at)}</div>
@@ -50,7 +59,7 @@ export default function ReviewQueue() {
               { key: 'on', label: 'Old → New', render: (c) => <OldNew change={c} /> },
               { key: 'd', label: 'Departments', render: (c) => <DeptChips depts={c.affected_departments} /> },
               { key: 's', label: 'Status', render: (c) => <div className="flex flex-col gap-1 items-start"><StatusBadge status={c.status} /><UncertainBadge change={c} /></div> },
-              can('decide') && { key: 'a', label: '', className: 'text-right', render: (c) => c.status === 'pending' && (
+              can('decide') && { key: 'a', label: <span className="sr-only">Actions</span>, className: 'text-right', render: (c) => c.status === 'pending' && (
                 <div className="flex gap-2 justify-end" onClick={(e) => e.stopPropagation()}>
                   <Button variant="danger" className="h-8 px-3 text-[13px]" onClick={() => setDeciding([c, 'rejected'])}>Reject</Button>
                   <Button className="h-8 px-3 text-[13px]" onClick={() => setDeciding([c, 'approved'])}>Approve</Button>
@@ -60,7 +69,14 @@ export default function ReviewQueue() {
         </Panel>
       )}
       {deciding && <DecisionModal change={deciding[0]} decision={deciding[1]} onClose={() => setDeciding(null)}
-        onDone={() => { setDeciding(null); reload(); refreshCounts?.() }} />}
+        onDone={() => {
+          const id = deciding[0].id
+          setDeciding(null); refreshCounts?.()
+          const row = [...document.querySelectorAll(`[data-row-id="${id}"]`)].find((el) => el.offsetParent !== null)
+          if (row && status === 'pending' && !motionReduced()) {
+            gsap.to(row, { opacity: 0, x: 28, duration: 0.35, ease: 'power2.in', onComplete: reload })
+          } else reload()
+        }} />}
     </>
   )
 }

@@ -24,7 +24,7 @@ export default function ChangeDetail() {
   return (
     <>
       <div className="text-[13px] text-ink-muted mb-3">
-        <Link to={`/projects/${c.project_id}?tab=changes`} className="hover:text-forest">{c.project_name}</Link> <span className="text-gold mx-1">/</span> <span className="font-mono">{chgId(c.id)}</span>
+        <Link to={`/projects/${c.project_id}?tab=changes`} className="hover:text-forest">{c.project_name}</Link> <span className="text-gold mx-1" aria-hidden="true">/</span> <span className="font-mono">{chgId(c.id)}</span>
       </div>
       <PageHeader eyebrow={`${c.project_name} · ${chgId(c.id)}`} title={c.field_name}
         meta={<span className="flex flex-wrap gap-2 items-center"><StatusBadge status={c.status} /><UncertainBadge change={c} /><span className="text-[13px]">Detected {fmtDate(c.created_at)}</span></span>}>
@@ -54,13 +54,11 @@ export default function ChangeDetail() {
 
       <div className="grid lg:grid-cols-2 gap-8">
         <Panel title="Impact">
-          <dl className="space-y-5">
-            <div><dt className="label-caps mb-1.5">Affected departments</dt><dd><DeptChips depts={c.affected_departments} /></dd></div>
-            <div><dt className="label-caps mb-1.5">Suggested action</dt><dd className="font-serif italic text-[19px] leading-snug">{c.suggested_action}</dd></div>
-            <div className="flex gap-10">
-              <div><dt className="label-caps mb-1">Impact</dt><dd className="capitalize">{c.impact_type}</dd></div>
-              <div><dt className="label-caps mb-1">AI confidence</dt><dd className="capitalize">{c.confidence}</dd></div>
-            </div>
+          <dl className="grid grid-cols-2 gap-x-10 gap-y-5">
+            <div className="col-span-2"><dt className="label-caps mb-1.5">Affected departments</dt><dd><DeptChips depts={c.affected_departments} /></dd></div>
+            <div className="col-span-2"><dt className="label-caps mb-1.5">Suggested action</dt><dd className="font-serif italic text-[19px] leading-snug">{c.suggested_action}</dd></div>
+            <div><dt className="label-caps mb-1">Impact</dt><dd className="capitalize">{c.impact_type}</dd></div>
+            <div><dt className="label-caps mb-1">AI confidence</dt><dd className="capitalize">{c.confidence}</dd></div>
           </dl>
         </Panel>
         <Panel title="Decision history" bodyClass="px-6 py-2">

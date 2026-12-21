@@ -18,7 +18,7 @@ export default function Overview() {
 
   return (
     <>
-      <PageHeader eyebrow={user.org.name} title={`${greet}, ${user.full_name}.`}
+      <PageHeader docTitle="Overview" eyebrow={user.org.name} title={`${greet}, ${user.full_name}.`}
         meta={user.org.branding?.tagline} />
       <ErrorBanner error={error} onRetry={reload} />
       {loading ? <Loading /> : data && (
@@ -56,7 +56,7 @@ export default function Overview() {
             </Panel>
             <Panel title="Your desk">
               <p className="text-[14px] text-ink-muted mb-5">{note}</p>
-              <Link to={to} className="inline-flex h-10 px-[18px] items-center bg-forest text-ivory text-[14px] font-semibold rounded-[2px] hover:bg-forest-700">{cta}</Link>
+              <Link to={to} className="inline-flex h-10 px-[18px] items-center whitespace-nowrap bg-forest text-ivory text-[14px] font-semibold rounded-[2px] hover:bg-forest-700">{cta}</Link>
             </Panel>
           </div>
         </>

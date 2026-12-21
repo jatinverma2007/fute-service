@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import {
-  Button, chgId, DeptChips, EmptyState, ErrorBanner, fmtDate, fmtSize, inputCls, Loading, OldNew, PageHeader, Panel,
+  Button, ChangeCard, chgId, EmptyState, ErrorBanner, fmtDate, fmtSize, inputCls, Loading, OldNew, PageHeader, Panel,
   StatusBadge, Table, toast, UncertainBadge, useApi,
 } from '../ui'
 
@@ -33,7 +33,7 @@ export default function ProjectDetail() {
 
   return (
     <>
-      <div className="text-[13px] text-ink-muted mb-3"><Link to="/projects" className="hover:text-forest">Projects</Link> <span className="text-gold mx-1">/</span> {p.name}</div>
+      <div className="text-[13px] text-ink-muted mb-3"><Link to="/projects" className="hover:text-forest">Projects</Link> <span className="text-gold mx-1" aria-hidden="true">/</span> {p.name}</div>
       <PageHeader eyebrow={`Project ${p.code} · fictional`} title={p.name} meta={p.description} />
 
       <div className="grid lg:grid-cols-[1fr_340px] gap-8 items-start">
@@ -55,11 +55,14 @@ export default function ProjectDetail() {
           ) : (
             <dl>
               {p.current_values.map((v) => (
-                <Link key={v.change_id} to={`/changes/${v.change_id}`} className="block px-6 py-3.5 border-b border-hairline last:border-0 hover:bg-rowhover">
+                <div key={v.change_id} className="relative px-6 py-3.5 border-b border-hairline last:border-0 hover:bg-rowhover">
                   <dt className="label-caps">{v.field}</dt>
-                  <dd className="font-serif text-[20px] text-forest mt-0.5">{v.value}</dd>
+                  <dd className="font-serif text-[20px] text-forest mt-0.5">
+                    {/* the link covers the whole row; the list structure stays valid */}
+                    <Link to={`/changes/${v.change_id}`} className="after:absolute after:inset-0">{v.value}</Link>
+                  </dd>
                   <dd className="text-[12px] text-ink-faint">Approved {fmtDate(v.approved_at)}</dd>
-                </Link>
+                </div>
               ))}
             </dl>
           )}
@@ -107,7 +110,7 @@ function VersionsTab({ projectId, versions, canUpload, canCompare, onChange }) {
               <select className={`${inputCls} w-72`} value={base} onChange={(e) => setBase(e.target.value)}>
                 {list.map((v) => <option key={v.id} value={v.id}>v{v.version_number} · {v.original_filename}</option>)}
               </select></label>
-            <span className="pb-2.5 text-gold">→</span>
+            <span className="pb-2.5 text-gold" aria-hidden="true">→</span>
             <label className="block"><span className="label-caps block mb-1.5">To</span>
               <select className={`${inputCls} w-72`} value={target} onChange={(e) => setTarget(e.target.value)}>
                 {list.map((v) => <option key={v.id} value={v.id}>v{v.version_number} · {v.original_filename}</option>)}
@@ -131,13 +134,13 @@ function VersionsTab({ projectId, versions, canUpload, canCompare, onChange }) {
                 <li key={v.id} className="relative pl-8 py-4 border-b border-hairline last:border-0">
                   <span className={`absolute left-0 top-[22px] w-3 h-3 rotate-45 border border-gold ${i === 0 ? 'bg-gold' : 'bg-paper'}`} />
                   {i < list.length - 1 && <span className="absolute left-[5.5px] top-[36px] bottom-[-18px] w-px bg-rule" />}
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <div className="flex items-baseline gap-3">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <div className="flex items-baseline gap-3 min-w-0">
                       <span className="font-mono text-[15px] font-medium text-forest">v{v.version_number}</span>
-                      <span className="text-[14px]">{v.original_filename}</span>
+                      <span className="text-[14px] truncate" title={v.original_filename}>{v.original_filename}</span>
                       {i === 0 && <span className="label-caps text-gold-ink">Latest</span>}
                     </div>
-                    <button onClick={() => togglePreview(v)} className="text-[13px] text-forest hover:underline underline-offset-4">{preview[v.id] ? 'Hide text' : 'View text'}</button>
+                    <button onClick={() => togglePreview(v)} className="text-[13px] text-forest hover:underline underline-offset-4 shrink-0 whitespace-nowrap">{preview[v.id] ? 'Hide text' : 'View text'}</button>
                   </div>
                   <div className="text-[13px] text-ink-muted mt-0.5">Uploaded by {v.uploaded_by} · {fmtDate(v.uploaded_at)} · {fmtSize(v.size_bytes)}</div>
                   {preview[v.id] && <pre className="mt-3 p-4 bg-cream border border-hairline font-mono text-[12.5px] whitespace-pre-wrap leading-relaxed">{preview[v.id]}</pre>}
@@ -225,12 +228,11 @@ function ChangesTab({ projectId, role }) {
       <ErrorBanner error={error} onRetry={reload} />
       <Panel bodyClass="p-0">
         <Table rows={data || []} onRowClick={(c) => nav(`/changes/${c.id}`)}
+          renderCard={(c) => <ChangeCard change={c} to={`/changes/${c.id}`} />}
           empty={<EmptyState title="No changes recorded." />}
           columns={[
-            { key: 'id', label: 'Ref', render: (c) => <span className="font-mono text-[12px] text-ink-muted whitespace-nowrap">{chgId(c.id)}</span> },
-            { key: 'f', label: 'Field', render: (c) => <span className="font-semibold">{c.field_name}</span> },
+            { key: 'f', label: 'Change', render: (c) => <div><div className="font-semibold">{c.field_name}</div><div className="font-mono text-[12px] text-ink-muted whitespace-nowrap">{chgId(c.id)}</div></div> },
             { key: 'on', label: 'Old → New', render: (c) => <OldNew change={c} /> },
-            { key: 'd', label: 'Departments', render: (c) => <DeptChips depts={c.affected_departments} /> },
             { key: 's', label: 'Status', render: (c) => <div className="flex flex-col gap-1 items-start"><StatusBadge status={c.status} /><UncertainBadge change={c} /></div> },
           ]} />
       </Panel>
