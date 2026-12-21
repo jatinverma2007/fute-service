@@ -25,7 +25,7 @@ flowchart LR
   SEC --> SVC[documents.py · ai.py · workflow.py]
   SVC --> DB[(SQLite / PostgreSQL)]
   SVC -- "server-side key · 30 s timeout" --> OAI[Groq API<br/>or OpenAI]
-  CFG[config/organisations.json] -- idempotent seed / onboard CLI --> DB
+  CFG[backend/config/organisations.json] -- idempotent seed / onboard CLI --> DB
 ```
 
 **Workflow:** upload v1 → upload v2 (insert-only versions) → AI comparison → each change saved as
@@ -53,7 +53,7 @@ backend/app/
   seed.py, cli.py  organisation onboarding from config
 backend/tests/   pytest suite (access control, AI parsing, workflow, uploads)
 backend/schema.sql  generated DDL for review
-config/organisations.json  tenants, branding, approval settings, seeded users
+backend/config/organisations.json  tenants, branding, approval settings, seeded users
 sample-data/     the three exact synthetic briefs from the assessment
 frontend/src/    React app (pages/, ui.jsx design system, api.js, auth.jsx)
 ```
@@ -202,7 +202,7 @@ One comparison of the sample briefs uses about 700–1,500 input and 300–1,500
 
 ## Multi-tenancy and onboarding
 
-Organisations are **data**. `config/organisations.json` defines name, branding (monogram, accent colour, tagline),
+Organisations are **data**. `backend/config/organisations.json` defines name, branding (monogram, accent colour, tagline),
 approval settings (`require_comment_on_reject`, `ai_daily_limit`, `max_upload_kb`), projects and users. Startup applies it
 idempotently. To onboard another client without touching code:
 
@@ -237,6 +237,30 @@ Notes: Render's free tier sleeps when idle (cold start about 50 s) and its disk 
 (the seed re-creates the organisations and accounts). Use PostgreSQL for persistence.
 **Diagnosing incidents:** `/api/health` reports DB and AI configuration, each AI call logs `comparison_id`, `error_code`, latency and tokens,
 and unexpected errors return a reference id that matches the server log.
+
+## Deploying to Vercel
+
+`vercel.json` deploys two services from this repository: the Vite frontend and the FastAPI backend (`backend/`, entrypoint
+`app.main:app`). `/api/*` goes to the backend and everything else to the frontend.
+
+Set these in **Project → Settings → Environment Variables** (Production and Preview). Do not copy `.env.example` into the
+dashboard: empty values are treated as unset, but required secrets must have real values.
+
+| Variable | Required | Notes |
+|---|---|---|
+| `JWT_SECRET` | yes | 32+ random characters. A hosted deployment refuses to serve the API without it |
+| `SEED_DEMO_PASSWORD` | yes | Password for the four demo accounts |
+| `GROQ_API_KEY` | yes, for AI | Restricted key; server-side only |
+| `DATABASE_URL` | recommended | Hosted PostgreSQL (e.g. Neon). Without it the app uses temporary SQLite |
+
+**Persistence:** Vercel functions have a read-only filesystem and no shared disk. With no `DATABASE_URL` the app keeps a
+temporary SQLite file in the system temp folder: it works for a quick demo, but each serverless instance has its own copy
+and it is lost on restart, so uploads and decisions can disappear. `/api/health` reports `"persistent": false` in that state.
+PostgreSQL support is implemented (schema compiles for PostgreSQL, URLs are normalised) but has not been run against a live
+Postgres server in this repository.
+
+**Checking a deployment:** open `/api/health`. `status` is `ok` when ready, or `misconfigured` with a list of problems
+(variable names only, never values).
 
 ## Status, time spent and known limitations
 
