@@ -1,0 +1,31 @@
+{
+  "_comment": "Onboarding an organisation = adding an entry here (or running `python -m app.cli onboard`). No code is copied. Passwords come from SEED_DEMO_PASSWORD, never from this file.",
+  "organisations": [
+    {
+      "slug": "alpha",
+      "name": "Alpha Developments",
+      "branding": { "monogram": "A", "accent_hex": "#1F3A2E", "tagline": "Residences of distinction" },
+      "settings": { "require_comment_on_reject": true, "ai_daily_limit": 50, "max_upload_kb": 2048 },
+      "projects": [
+        { "code": "A", "name": "Cedar Heights", "description": "Fictional residential development (synthetic data)." }
+      ],
+      "users": [
+        { "email": "designer@alpha.test", "full_name": "Alpha Designer", "role": "designer", "department": "Design" },
+        { "email": "reviewer@alpha.test", "full_name": "Alpha Reviewer", "role": "reviewer", "department": "Review" },
+        { "email": "marketing@alpha.test", "full_name": "Alpha Marketing", "role": "marketing", "department": "Marketing" }
+      ]
+    },
+    {
+      "slug": "beta",
+      "name": "Beta Estates",
+      "branding": { "monogram": "B", "accent_hex": "#6E1F2B", "tagline": "Built with patience" },
+      "settings": { "require_comment_on_reject": false, "ai_daily_limit": 20, "max_upload_kb": 2048 },
+      "projects": [
+        { "code": "B", "name": "Maple Court", "description": "Fictional residential development (synthetic data)." }
+      ],
+      "users": [
+        { "email": "reviewer@beta.test", "full_name": "Beta Reviewer", "role": "reviewer", "department": "Review" }
+      ]
+    }
+  ]
+}
