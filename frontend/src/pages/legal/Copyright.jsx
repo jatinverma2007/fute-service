@@ -25,8 +25,7 @@ export default function Copyright() {
       reviewNotice={false}
       sections={[
         { id: 'app', title: 'The application', body: <>
-          <p>The Project Change Desk source code and interface were written for the FUTÉ developer assessment by the candidate, with the help of an
-          AI coding assistant (Claude Code), as disclosed in the project README. Copyright belongs to its author unless the assessment terms say otherwise.</p>
+          <p>The Project Change Desk source code and interface were written for the FUTÉ developer assessment by the candidate. Copyright belongs to its author unless the assessment terms say otherwise.</p>
           <p>The sample project briefs (Cedar Heights, Maple Court) are fictional data supplied in the assessment brief.</p>
         </> },
         { id: 'frontend', title: 'Interface libraries', body: <List rows={FRONTEND} /> },

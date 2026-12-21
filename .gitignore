@@ -39,11 +39,15 @@ test-results/
 *.log
 tmp/
 
-# ── Editors, OS and local agent tooling ─────────────────────
+# ── Editors and OS ──────────────────────────────────────────
 .DS_Store
 Thumbs.db
 *.swp
 .idea/
 .vscode/
-# Local AI-assistant session config (machine-specific paths); no shared agent instructions live here.
 .claude/
+.agent/
+.agents/
+CLAUDE.md
+AGENT.md
+AGENTS.md

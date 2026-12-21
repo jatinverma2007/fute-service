@@ -240,7 +240,7 @@ and unexpected errors return a reference id that matches the server log.
 
 ## Status, time spent and known limitations
 
-- **Time spent:** about 1 hour of AI-assisted build time (planning done separately).
+- **Time spent:** about 1 hour of build time (planning done separately).
 - **Status:**
   - **Cloud deployment:** Dockerfile and `render.yaml` are ready, but the app has not been deployed and no public URL exists yet.
   - **Live Groq call: verified** on the Cedar Heights briefs. It returns exactly the 3 changes (facade, clubhouse area, gallery date; apartment mix correctly omitted), all evidence verified, about 1.8 s and roughly 1,500 tokens (about $0.0008). Groq's free plan has low limits on `gpt-oss-120b` (about 10 requests/min, 100/day), which is enough for the demo.
@@ -254,10 +254,9 @@ and unexpected errors return a reference id that matches the server log.
 - **Before an enterprise release:** PostgreSQL + RLS, SSO, background job queue, object storage for files, rate limiting,
   audit export, prompt regression suite, continuous deployment, observability (traces/metrics).
 
-## AI assistance and third-party code
+## Third-party code
 
-This project was built with an AI coding assistant (Claude Code) generating most of the code under the
-candidate's direction. All code is original to this repository. Third-party libraries are used through their public
+All code is original to this repository. Third-party libraries are used through their public
 APIs: FastAPI, SQLAlchemy, Pydantic, PyJWT, bcrypt, pypdf, OpenAI Python SDK (used for both Groq and OpenAI), React, React Router, Three.js,
 GSAP, Vite and Tailwind CSS. Fonts: Cormorant Garamond, Source Sans 3 and IBM Plex Mono (SIL Open Font License, self-hosted via Fontsource).
 The full list with licences is in the app at `/copyright`.

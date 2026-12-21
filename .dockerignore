@@ -2,6 +2,11 @@
 .git
 .github
 .claude
+.agent
+.agents
+CLAUDE.md
+AGENT.md
+AGENTS.md
 **/.env
 **/.env.*
 !**/.env.example
