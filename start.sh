@@ -22,15 +22,15 @@ if [ ! -x backend/.venv/bin/uvicorn ]; then
   echo "• Creating Python 3.12 environment…"
   if [ -x "$UV" ]; then
     "$UV" venv --python 3.12 backend/.venv -q
-    "$UV" pip install --python backend/.venv/bin/python -q -r backend/requirements.txt
+    "$UV" pip install --python backend/.venv/bin/python -q -r backend/requirements-dev.txt
   else
-    python3.12 -m venv backend/.venv && backend/.venv/bin/pip install -q -r backend/requirements.txt
+    python3.12 -m venv backend/.venv && backend/.venv/bin/pip install -q -r backend/requirements-dev.txt
   fi
 fi
 
 # 2. Secrets file
 if [ ! -f backend/.env ]; then
-  echo "• backend/.env is missing: copying backend/.env.example. Fill in JWT_SECRET, SEED_DEMO_PASSWORD and GROQ_API_KEY."
+  echo "• backend/.env is missing: copying backend/.env.example. Fill in JWT_SECRET, SEED_DEMO_PASSWORD and GROQ_API_KEY, then run ./start.sh again."
   cp backend/.env.example backend/.env
 fi
 if ! grep -q '^SEED_DEMO_PASSWORD=..*' backend/.env; then
