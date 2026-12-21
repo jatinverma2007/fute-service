@@ -1,0 +1,90 @@
+import logging
+import uuid
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+
+from .config import settings
+from .db import Base, SessionLocal, engine
+from .errors import AppError
+from .routes import router
+from .seed import seed
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+log = logging.getLogger("change_desk")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    Base.metadata.create_all(engine)  # schema also exported to backend/schema.sql for review
+    with SessionLocal() as db:
+        seed(db)
+    yield
+
+
+app = FastAPI(title="Project Change Desk API", version="1.0", lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
+                   allow_methods=["*"], allow_headers=["*"])
+
+
+@app.exception_handler(AppError)
+async def app_error(_: Request, exc: AppError):
+    return JSONResponse(status_code=exc.status, content={"code": exc.code, "detail": exc.message})
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(_: Request, exc: RequestValidationError):
+    first = exc.errors()[0] if exc.errors() else {}
+    field = ".".join(str(x) for x in first.get("loc", [])[1:])
+    return JSONResponse(status_code=422, content={"code": "VALIDATION_ERROR",
+                                                  "detail": f"{field}: {first.get('msg', 'invalid input')}".strip(": ")})
+
+
+@app.exception_handler(SQLAlchemyError)
+async def db_error(_: Request, exc: SQLAlchemyError):
+    ref = uuid.uuid4().hex[:8]
+    log.exception("database error ref=%s", ref)
+    return JSONResponse(status_code=500, content={"code": "DB_ERROR", "detail": f"A database error occurred (ref {ref})."})
+
+
+@app.exception_handler(Exception)
+async def unhandled(_: Request, exc: Exception):
+    ref = uuid.uuid4().hex[:8]
+    log.exception("unhandled error ref=%s", ref)
+    return JSONResponse(status_code=500, content={"code": "INTERNAL_ERROR", "detail": f"Something went wrong (ref {ref})."})
+
+
+@app.get("/api/health")
+def health():
+    try:
+        with engine.connect() as c:
+            c.execute(text("SELECT 1"))
+        db_ok = True
+    except SQLAlchemyError:
+        db_ok = False
+    return {"status": "ok" if db_ok else "degraded", "db": db_ok, "ai_provider": settings.ai().label,
+            "ai_configured": bool(settings.ai().api_key), "model": settings.ai().model}
+
+
+app.include_router(router)
+
+# Serve the built React app from the same origin (no CORS, one deploy).
+dist = Path(settings.static_dir).resolve()
+if dist.exists():
+    app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def spa(full_path: str):
+        if full_path.startswith("api/"):
+            return JSONResponse(status_code=404, content={"code": "NOT_FOUND", "detail": "Unknown API route."})
+        candidate = dist / full_path
+        if full_path and candidate.is_file() and dist in candidate.resolve().parents:
+            return FileResponse(candidate)
+        return FileResponse(dist / "index.html")
