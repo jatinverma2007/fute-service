@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+/* ── Old Money design tokens ─────────────────────────────── */
+@theme {
+  --color-ivory: #F7F3EA;
+  --color-paper: #FCFAF5;
+  --color-cream: #EFE8D8;
+  --color-rule: #D9CFBB;
+  --color-hairline: #E8E0CF;
+  --color-rowhover: #F3EEE2;
+  --color-ink: #1F1E1B;
+  --color-ink-muted: #5F5A4F;
+  --color-ink-faint: #8C8576;
+  --color-forest: #1F3A2E;
+  --color-forest-700: #2B4D3D;
+  --color-forest-50: #E4EBE4;
+  --color-burgundy: #6E1F2B;
+  --color-burgundy-50: #F3E3E3;
+  --color-gold: #A8874A;
+  --color-gold-ink: #7A5F2E;
+  --color-gold-50: #F4ECDA;
+  --color-ochre: #8A5A12;
+  --color-slate: #3E4C5E;
+
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "Source Sans 3", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+
+  --radius-xs: 2px;
+}
+
+@layer base {
+  html { background: var(--color-ivory); color: var(--color-ink); }
+  body { font-family: var(--font-sans); font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, .font-serif { font-variant-numeric: lining-nums; }
+  h1, h2, h3 { font-family: var(--font-serif); font-weight: 600; letter-spacing: 0.005em; color: var(--color-ink); }
+  ::selection { background: var(--color-gold-50); }
+  :focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
+}
+
+@layer components {
+  .label-caps { font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-ink-muted); }
+  .gold-rule { width: 40px; height: 1px; background: var(--color-gold); }
+  .panel { background: var(--color-paper); border: 1px solid var(--color-rule); border-radius: 2px; box-shadow: 0 1px 0 rgba(31, 30, 27, .04); }
+  .tnum { font-variant-numeric: lining-nums tabular-nums; }
+  .double-rule { border-bottom: 3px double var(--color-rule); }
+}
