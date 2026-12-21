@@ -16,11 +16,15 @@ class AIConfig(NamedTuple):
     key_env: str
 
 
+DEV_JWT_SECRET = "dev-only-insecure-secret-change-me-in-env"
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=str(ROOT / "backend" / ".env"), extra="ignore")
 
     database_url: str = f"sqlite:///{ROOT / 'backend' / 'data' / 'app.db'}"
-    jwt_secret: str = "dev-only-insecure-secret-change-me-in-env"
+    app_env: Literal["development", "production"] = "development"
+    jwt_secret: str = DEV_JWT_SECRET
     jwt_expiry_minutes: int = 480
     # AI provider: "groq" (default) or "openai". Both use the OpenAI Python SDK (Groq is OpenAI-compatible).
     ai_provider: Literal["groq", "openai"] = "groq"
@@ -40,6 +44,20 @@ class Settings(BaseSettings):
         if self.ai_provider == "openai":
             return AIConfig("OpenAI", self.openai_api_key, None, self.openai_model, "OPENAI_API_KEY")
         return AIConfig("Groq", self.groq_api_key, self.groq_base_url, self.groq_model, "GROQ_API_KEY")
+
+
+    def problems(self) -> tuple[list[str], list[str]]:
+        """Configuration check run at startup: (fatal errors, warnings). Never includes secret values."""
+        errors, warnings = [], []
+        weak_jwt = self.jwt_secret == DEV_JWT_SECRET or len(self.jwt_secret) < 32
+        if weak_jwt:
+            (errors if self.app_env == "production" else warnings).append(
+                "JWT_SECRET is missing, the development default, or shorter than 32 characters.")
+        if not self.seed_demo_password:
+            warnings.append("SEED_DEMO_PASSWORD is empty: the demonstration accounts will not be created.")
+        if not self.ai().api_key:
+            warnings.append(f"{self.ai().key_env} is empty: AI comparisons will fail until it is set.")
+        return errors, warnings
 
 
 settings = Settings()

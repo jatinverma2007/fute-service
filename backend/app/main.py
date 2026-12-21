@@ -6,6 +6,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
@@ -23,6 +24,11 @@ log = logging.getLogger("change_desk")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    errors, warnings = settings.problems()
+    for w in warnings:
+        log.warning("config: %s", w)
+    if errors:
+        raise RuntimeError("Refusing to start in production: " + " ".join(errors))
     Base.metadata.create_all(engine)  # schema also exported to backend/schema.sql for review
     with SessionLocal() as db:
         seed(db)
@@ -30,6 +36,19 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Project Change Desk API", version="1.0", lifespan=lifespan)
+app.add_middleware(GZipMiddleware, minimum_size=1024)  # ~3x smaller JS/CSS/JSON over the wire
+
+
+@app.middleware("http")
+async def cache_headers(request: Request, call_next):
+    response = await call_next(request)
+    path = request.url.path
+    if path.startswith("/assets/"):
+        # Vite puts a content hash in every asset file name, so they can be cached for a year.
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"  # tenant data must never be cached by browsers or proxies
+    return response
 app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
                    allow_methods=["*"], allow_headers=["*"])
 
