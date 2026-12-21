@@ -53,7 +53,7 @@ export default function Settings() {
                 <input type="number" min={1} max={1000} className={`${inputCls} w-32`} value={form.ai_daily_limit} onChange={set('ai_daily_limit')} />
               </Field>
               <div className="pt-4 border-t border-hairline text-[13px] text-ink-muted">
-                Organisations are onboarded from <span className="font-mono text-[12px]">config/organisations.json</span> or
+                Organisations are onboarded from <span className="font-mono text-[12px]">backend/config/organisations.json</span> or
                 {' '}<span className="font-mono text-[12px]">python -m app.cli onboard</span>. One codebase serves every organisation.
               </div>
               {error && <div role="alert" className="text-[14px] text-burgundy border-l-[3px] border-burgundy bg-burgundy-50 px-3 py-2">{error}</div>}

@@ -3,7 +3,7 @@ from pathlib import Path
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-from .config import settings
+from .config import normalise_database_url, settings
 
 
 class Base(DeclarativeBase):
@@ -19,7 +19,7 @@ def make_engine(url: str):
     return create_engine(url, pool_pre_ping=True)
 
 
-engine = make_engine(settings.database_url)
+engine = make_engine(normalise_database_url(settings.database_url))
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 

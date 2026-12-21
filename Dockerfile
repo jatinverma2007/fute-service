@@ -12,7 +12,7 @@ WORKDIR /app
 COPY backend/requirements.txt backend/requirements.txt
 RUN pip install --no-cache-dir -r backend/requirements.txt
 COPY backend/app backend/app
-COPY config config
+COPY backend/config backend/config
 COPY sample-data sample-data
 COPY --from=web /web/dist frontend/dist
 ENV PYTHONUNBUFFERED=1

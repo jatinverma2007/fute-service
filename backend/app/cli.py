@@ -1,6 +1,6 @@
 """Operator CLI.
 
-  python -m app.cli seed                       # (re)apply config/organisations.json
+  python -m app.cli seed                       # (re)apply backend/config/organisations.json
   python -m app.cli onboard --slug gamma --name "Gamma Homes" --reviewer-email reviewer@gamma.test
 """
 import argparse

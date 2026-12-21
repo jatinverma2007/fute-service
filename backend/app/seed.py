@@ -1,4 +1,4 @@
-"""Idempotent seeding from config/organisations.json. Running it twice changes nothing.
+"""Idempotent seeding from backend/config/organisations.json. Running it twice changes nothing.
 Organisations are data, not code: onboarding a new client never copies the codebase."""
 import json
 import logging
