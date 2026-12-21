@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 // ── data hook ───────────────────────────────────────────────
 export function useApi(fn, deps = []) {
@@ -13,6 +14,11 @@ export function useApi(fn, deps = []) {
   }, deps) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { load() }, [load])
   return { ...state, reload: load }
+}
+
+// ── page title ──────────────────────────────────────────────
+export function usePageTitle(title) {
+  useEffect(() => { document.title = title ? `${title} · Project Change Desk` : 'Project Change Desk' }, [title])
 }
 
 // ── formatting ──────────────────────────────────────────────
@@ -60,7 +66,7 @@ export function Panel({ title, subtitle, action, children, className = '', bodyC
       {title && (
         <header className="flex items-start justify-between gap-4 px-6 pt-5 pb-4 border-b border-hairline">
           <div>
-            <h3 className="text-[22px] leading-7">{title}</h3>
+            <h2 className="text-[22px] leading-7">{title}</h2>
             <div className="gold-rule mt-2" />
             {subtitle && <p className="mt-2 text-[13px] text-ink-muted">{subtitle}</p>}
           </div>
@@ -72,12 +78,13 @@ export function Panel({ title, subtitle, action, children, className = '', bodyC
   )
 }
 
-export function PageHeader({ eyebrow, title, children, meta }) {
+export function PageHeader({ eyebrow, title, children, meta, docTitle }) {
+  usePageTitle(docTitle || (typeof title === 'string' ? title : undefined))
   return (
     <div className="flex flex-wrap items-end justify-between gap-4 mb-8 pb-5 double-rule">
       <div>
         {eyebrow && <div className="label-caps text-gold-ink mb-1">{eyebrow}</div>}
-        <h1 className="text-[38px] leading-[42px]">{title}</h1>
+        <h1 className="t-title">{title}</h1>
         {meta && <div className="mt-2 text-[14px] text-ink-muted">{meta}</div>}
       </div>
       <div className="flex gap-3">{children}</div>
@@ -125,7 +132,7 @@ export function OldNew({ change }) {
   return (
     <span className="inline-flex flex-wrap items-baseline gap-x-2">
       <span className="text-ink-faint line-through decoration-ink-faint/60">{change.old_value}</span>
-      <span className="text-gold">→</span>
+      <span className="text-gold" aria-hidden="true">→</span>
       <span className="text-forest font-semibold">{change.new_value}</span>
     </span>
   )
@@ -151,47 +158,95 @@ export function ErrorBanner({ error, onRetry }) {
   return (
     <div role="alert" className="flex items-start justify-between gap-4 px-4 py-3 border-l-[3px] border-burgundy bg-burgundy-50 text-burgundy text-[14px] rounded-[2px]">
       <div><span className="font-semibold">{error.status === 404 ? 'Not available. ' : error.status === 403 ? 'Not permitted. ' : ''}</span>{error.message}</div>
-      {onRetry && <button className="font-semibold underline underline-offset-4 shrink-0" onClick={onRetry}>Try again</button>}
+      {onRetry && error.status !== 403 && error.status !== 404 && <button className="font-semibold underline underline-offset-4 shrink-0" onClick={onRetry}>Try again</button>}
     </div>
   )
 }
 
 // ── table ───────────────────────────────────────────────────
-export function Table({ columns, rows, onRowClick, empty }) {
+// Tailwind needs literal class names, so breakpoints map to fixed pairs.
+const CARD_BREAKPOINT = { sm: ['sm:hidden', 'hidden sm:block'], xl: ['xl:hidden', 'hidden xl:block'] }
+
+export function Table({ columns, rows, onRowClick, empty, renderCard, cardsBelow = 'sm' }) {
   if (!rows?.length) return empty || <EmptyState title="Nothing here yet." />
+  const [cardsCls, tableCls] = CARD_BREAKPOINT[cardsBelow]
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left border-collapse">
-        <thead>
-          <tr className="bg-cream">
-            {columns.map((c) => <th key={c.key} className={`label-caps px-4 py-2.5 font-semibold border-b border-rule ${c.className || ''}`}>{c.label}</th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={r.id ?? i} onClick={onRowClick ? () => onRowClick(r) : undefined}
-                className={`border-b border-hairline last:border-0 ${onRowClick ? 'cursor-pointer hover:bg-rowhover' : ''}`}>
-              {columns.map((c) => <td key={c.key} className={`px-4 py-3.5 align-middle text-[14px] ${c.className || ''}`}>{c.render ? c.render(r) : r[c.key]}</td>)}
+    <>
+      {renderCard && (
+        // Phones: a stacked list instead of a sideways-scrolling table
+        <ul className={`${cardsCls} divide-y divide-hairline`}>
+          {rows.map((r, i) => <li key={r.id ?? i} data-row-id={r.id}>{renderCard(r)}</li>)}
+        </ul>
+      )}
+      {/* `relative` makes this the containing block, so visually hidden header text cannot escape the scroll box */}
+      <div className={`relative overflow-x-auto ${renderCard ? tableCls : ''}`}>
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="bg-cream">
+              {columns.map((c) => <th key={c.key} scope="col" className={`label-caps px-4 py-2.5 font-semibold border-b border-rule ${c.className || ''}`}>{c.label}</th>)}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={r.id ?? i} data-row-id={r.id} onClick={onRowClick ? () => onRowClick(r) : undefined}
+                  className={`border-b border-hairline last:border-0 ${onRowClick ? 'cursor-pointer hover:bg-rowhover' : ''}`}>
+                {columns.map((c) => <td key={c.key} className={`px-4 py-3.5 align-middle text-[14px] ${c.className || ''}`}>{c.render ? c.render(r) : r[c.key]}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  )
+}
+
+/** Phone layout for one detected change. The whole card links to the change; `actions` sit below. */
+export function ChangeCard({ change: c, to, meta, actions }) {
+  return (
+    <div className="relative px-5 py-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <Link to={to} className="font-semibold text-[15px] text-ink after:absolute after:inset-0">{c.field_name}</Link>
+          <div className="text-[12px] text-ink-muted mt-0.5"><span className="font-mono">{chgId(c.id)}</span>{meta ? <> · {meta}</> : null}</div>
+        </div>
+        <div className="flex flex-col items-end gap-1 shrink-0"><StatusBadge status={c.status} /><UncertainBadge change={c} /></div>
+      </div>
+      <div className="mt-2 text-[15px]"><OldNew change={c} /></div>
+      <div className="mt-2"><DeptChips depts={c.affected_departments} /></div>
+      {actions && <div className="relative z-10 mt-3 flex gap-2">{actions}</div>}
     </div>
   )
 }
 
 // ── modal ───────────────────────────────────────────────────
 export function Modal({ title, onClose, children, footer }) {
+  const ref = useRef(null)
+  // Remember the opener during the first render, before any autoFocus inside the dialog moves focus.
+  const openerRef = useRef(typeof document !== 'undefined' ? document.activeElement : null)
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
   useEffect(() => {
-    const k = (e) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', k)
-    return () => window.removeEventListener('keydown', k)
-  }, [onClose])
+    const opener = openerRef.current
+    const box = ref.current
+    const focusables = () => [...box.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter((el) => !el.disabled)
+    if (!box.contains(document.activeElement)) (focusables()[0] || box).focus()
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); closeRef.current() }
+      if (e.key !== 'Tab') return
+      const els = focusables(); if (!els.length) return
+      const first = els[0], last = els[els.length - 1]
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+    }
+    window.addEventListener('keydown', onKey)
+    document.body.style.overflow = 'hidden'
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = ''; if (opener?.isConnected) opener.focus() }
+  }, [])
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[rgba(31,30,27,.45)]" onMouseDown={onClose}>
-      <div role="dialog" aria-modal="true" className="panel w-full max-w-[520px]" onMouseDown={(e) => e.stopPropagation()}>
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby="modal-title" tabIndex={-1} className="panel w-full max-w-[520px] outline-none" onMouseDown={(e) => e.stopPropagation()}>
         <div className="px-6 pt-5 pb-4 border-b border-hairline">
-          <h3 className="text-[24px]">{title}</h3>
+          <h2 id="modal-title" className="text-[24px]">{title}</h2>
           <div className="gold-rule mt-2" />
         </div>
         <div className="px-6 py-5">{children}</div>
@@ -213,9 +268,9 @@ export function Toaster() {
     }
   }, [])
   return (
-    <div className="fixed bottom-5 right-5 z-[60] space-y-2">
+    <div className="fixed bottom-5 right-5 z-[60] space-y-2" role="status" aria-live="polite">
       {items.map((t) => (
-        <div key={t.id} className={`panel px-4 py-3 text-[14px] border-l-[3px] min-w-[280px] ${t.kind === 'error' ? 'border-l-burgundy text-burgundy' : 'border-l-forest text-ink'}`}>{t.message}</div>
+        <div key={t.id} role={t.kind === 'error' ? 'alert' : undefined} className={`panel px-4 py-3 text-[14px] border-l-[3px] min-w-[280px] ${t.kind === 'error' ? 'border-l-burgundy text-burgundy' : 'border-l-forest text-ink'}`}>{t.message}</div>
       ))}
     </div>
   )

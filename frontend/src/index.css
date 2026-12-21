@@ -1,47 +1,101 @@
+/* Self-hosted fonts: no third-party requests (privacy + faster first paint). Latin subsets only. */
+@import "@fontsource/cormorant-garamond/latin-500.css";
+@import "@fontsource/cormorant-garamond/latin-600.css";
+@import "@fontsource/cormorant-garamond/latin-500-italic.css";
+@import "@fontsource-variable/source-sans-3/wght.css";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+@import "@fontsource/ibm-plex-mono/latin-500.css";
 @import "tailwindcss";
 
-/* ── Old Money design tokens ─────────────────────────────── */
+/* ── Old Money design tokens ─────────────────────────────────────────
+   Paper and ink, forest green for authority, burgundy for refusal,
+   antique gold used sparingly as a rule, never as a fill.           */
 @theme {
-  --color-ivory: #F7F3EA;
-  --color-paper: #FCFAF5;
-  --color-cream: #EFE8D8;
-  --color-rule: #D9CFBB;
-  --color-hairline: #E8E0CF;
+  /* surfaces */
+  --color-ivory: #F7F3EA;      /* page */
+  --color-paper: #FCFAF5;      /* raised surface */
+  --color-cream: #EFE8D8;      /* inset / table head */
   --color-rowhover: #F3EEE2;
+  --color-rule: #D9CFBB;       /* borders */
+  --color-hairline: #E8E0CF;   /* row dividers */
+
+  /* text (all ≥ 4.5:1 on ivory and paper) */
   --color-ink: #1F1E1B;
   --color-ink-muted: #5F5A4F;
-  --color-ink-faint: #8C8576;
+  --color-ink-faint: #6E695D;
+
+  /* brand */
   --color-forest: #1F3A2E;
   --color-forest-700: #2B4D3D;
+  --color-forest-900: #172C23;
   --color-forest-50: #E4EBE4;
   --color-burgundy: #6E1F2B;
   --color-burgundy-50: #F3E3E3;
-  --color-gold: #A8874A;
-  --color-gold-ink: #7A5F2E;
+  --color-gold: #A8874A;       /* rules, focus rings, decorative marks only */
+  --color-gold-light: #C9A869; /* gold text on forest (5.4:1) */
+  --color-gold-ink: #7A5F2E;   /* gold text on light surfaces */
   --color-gold-50: #F4ECDA;
-  --color-ochre: #8A5A12;
-  --color-slate: #3E4C5E;
+  --color-ochre: #8A5A12;      /* warning / uncertain */
+  --color-slate: #3E4C5E;      /* information */
+
+  /* materials used by the building model */
+  --color-limestone: #D8CFBF;
+  --color-terracotta: #B5603C;
 
   --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
-  --font-sans: "Source Sans 3", system-ui, -apple-system, sans-serif;
+  --font-sans: "Source Sans 3 Variable", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
 
   --radius-xs: 2px;
 }
 
+:root {
+  /* fluid type scale */
+  --fs-display: clamp(2.6rem, 1.9rem + 2.4vw, 4.4rem);
+  --fs-title: clamp(1.875rem, 1.5rem + 1.2vw, 2.625rem);
+  --fs-section: clamp(1.375rem, 1.25rem + .4vw, 1.625rem);
+  --ease-out: cubic-bezier(.22, .8, .24, 1);
+}
+
 @layer base {
   html { background: var(--color-ivory); color: var(--color-ink); }
-  body { font-family: var(--font-sans); font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  body { font-family: var(--font-sans); font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
   h1, h2, h3, .font-serif { font-variant-numeric: lining-nums; }
-  h1, h2, h3 { font-family: var(--font-serif); font-weight: 600; letter-spacing: 0.005em; color: var(--color-ink); }
+  h1, h2, h3 { font-family: var(--font-serif); font-weight: 600; letter-spacing: 0.005em; color: var(--color-ink); text-wrap: balance; }
+  p { text-wrap: pretty; }
   ::selection { background: var(--color-gold-50); }
   :focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    html:not(.motion-full) *, html:not(.motion-full) *::before, html:not(.motion-full) *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  }
 }
 
 @layer components {
-  .label-caps { font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-ink-muted); }
+  .label-caps { font-family: var(--font-sans); font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-ink-muted); }
   .gold-rule { width: 40px; height: 1px; background: var(--color-gold); }
   .panel { background: var(--color-paper); border: 1px solid var(--color-rule); border-radius: 2px; box-shadow: 0 1px 0 rgba(31, 30, 27, .04); }
   .tnum { font-variant-numeric: lining-nums tabular-nums; }
   .double-rule { border-bottom: 3px double var(--color-rule); }
+  .t-display { font-family: var(--font-serif); font-size: var(--fs-display); line-height: .98; font-weight: 500; letter-spacing: -.01em; }
+  .t-title { font-size: var(--fs-title); line-height: 1.08; }
+  .t-section { font-size: var(--fs-section); line-height: 1.2; }
+  /* Entrance motion for the sign-in story: CSS only, so it never waits for a script to download */
+  .reveal-rise { animation: pcd-rise .9s var(--ease-out) both; }
+  .reveal-fade { animation: pcd-fade .7s var(--ease-out) both; }
+  html.motion-off .reveal-rise, html.motion-off .reveal-fade { animation: none; }
+  .skip-link { position: absolute; left: 12px; top: -48px; z-index: 100; padding: 10px 16px; background: var(--color-forest); color: var(--color-ivory); font-weight: 600; border-radius: 2px; transition: top .15s; }
+  .skip-link:focus { top: 12px; }
+  /* long-form legal reading */
+  .prose-legal { max-width: 68ch; font-size: 16px; line-height: 1.75; color: var(--color-ink); }
+  .prose-legal h2 { font-size: var(--fs-section); margin: 2.5rem 0 .75rem; scroll-margin-top: 24px; }
+  .prose-legal h3 { font-family: var(--font-sans); font-size: 15px; font-weight: 600; margin: 1.5rem 0 .5rem; }
+  .prose-legal p, .prose-legal ul { margin: 0 0 1rem; }
+  .prose-legal ul { padding-left: 1.25rem; list-style: square; }
+  .prose-legal li { margin-bottom: .35rem; }
+  .prose-legal li::marker { color: var(--color-gold); }
+  .prose-legal a { color: var(--color-forest); text-decoration: underline; text-underline-offset: 3px; }
+  .prose-legal code { font-family: var(--font-mono); font-size: 13px; background: var(--color-cream); padding: 1px 5px; border-radius: 2px; }
 }
+
+@keyframes pcd-rise { from { transform: translateY(105%); } to { transform: none; } }
+@keyframes pcd-fade { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
